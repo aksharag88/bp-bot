@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime @default(now())
+
+  bpReadings   BPReading[]
+  dailyLogs    DailyLog[]
+  meds         Medication[]
+  chatMessages ChatMessage[]
+  memoryFacts  MemoryFact[]
+  foodLogs     FoodLog[]
+  exerciseLogs ExerciseLog[]
+}
+
+model BPReading {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  takenAt   DateTime
+  systolic  Int
+  diastolic Int
+  pulse     Int?
+  arm       String?
+  posture   String?
+  notes     String?
+
+  sourceRow Int?
+  sourceKey String?
+  @@unique([userId, sourceKey, sourceRow])
+
+  createdAt DateTime @default(now())
+  @@index([userId, takenAt])
+}
+
+model DailyLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  date        DateTime
+  sleepHrs    Float?
+  stress      Int?
+  exercise    String?
+  food        String?
+  waterLiters Float?
+  caffeine    String?
+  alcohol     String?
+  notes       String?
+
+  sourceRow   Int?
+  sourceKey   String?
+  @@unique([userId, sourceKey, sourceRow])
+
+  createdAt DateTime @default(now())
+  @@unique([userId, date])
+}
+
+model Medication {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name     String
+  dose     String?
+  schedule String?
+  active   Boolean @default(true)
+
+  createdAt DateTime @default(now())
+}
+
+model ChatMessage {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  role      String
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model MemoryFact {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  category  String
+  fact      String
+  createdAt DateTime @default(now())
+
+  @@index([userId, category])
+}
+
+model FoodLog {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  eatenAt     DateTime
+  mealType    String
+  description String
+
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, eatenAt])
+}
+
+model ExerciseLog {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  performedAt DateTime
+  minutes     Int
+  type        String? // walking, yoga, gym, etc.
+
+  notes     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, performedAt])
+}
